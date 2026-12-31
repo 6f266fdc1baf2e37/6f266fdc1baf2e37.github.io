@@ -108,10 +108,24 @@
 	};
 	window.warnSite = warn;
 	addEventListener("load", () => {
-		const noCss = !document.styleSheets || document.styleSheets.length === 0;
-		if (noCss) {
-			document.documentElement.classList.remove("js");
-			warn("CSS is unavailable - plain mode. Open plain.html", 5000);
+		// #nocss is hidden by style.css, so a visible one means no styles
+		const nocss = document.getElementById("nocss");
+		if (nocss && getComputedStyle(nocss).display !== "none") {
+			// drop the canvas decorations and apply a small built-in style
+			document
+				.querySelectorAll("header, .strip-clip, #theme, .preview-pop")
+				.forEach((el) => (el.hidden = true));
+			const css = document.createElement("style");
+			css.textContent = [
+				":root{color-scheme:dark light}",
+				"body{max-width:760px;margin:0 auto;padding:16px;font:15px/1.6 monospace;overflow-wrap:anywhere}",
+				"nav{display:flex;flex-wrap:wrap;gap:12px;border-bottom:1px solid;padding-bottom:8px}",
+				"pre{white-space:pre-wrap;border:1px solid;padding:8px}",
+				"table{border-collapse:collapse}td,th{border:1px solid;padding:4px 8px}",
+				"svg{width:1em;height:1em}",
+				"#nocss,#toast:not(.on),[hidden]{display:none}",
+			].join("");
+			document.head.appendChild(css);
 		}
 		const miss = [];
 		if (!window.Vue) miss.push("vue");

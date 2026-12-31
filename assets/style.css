@@ -767,18 +767,12 @@ pre.wrap code, pre.wrap .ln { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ln.hl { background: rgba(255, 200, 0, 0.14); box-shadow: inset 3px 0 #f1fa8c; }
 
 
-#nocss {
-  background: #ff0;
-  color: #000;
-  padding: 8px 12px;
-  font: 14px/1.4 monospace;
-}
-:root.js #nocss { display: none; }
-noscript .plain {
-  padding: 12px 16px;
-  font: 14px/1.5 monospace;
-  border-bottom: 1px solid currentColor;
-}
+/* visible only when this file did not load */
+#nocss { display: none; }
+/* JavaScript off: hide the Vue app, show the static copy from <noscript> */
+:root:not(.js) :is(#app, header, .strip-clip) { display: none; }
+.static { overflow-wrap: anywhere; }
+.static table { display: block; overflow-x: auto; }
 #warnbox {
   position: fixed;
   left: 16px;
