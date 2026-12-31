@@ -1,0 +1,4 @@
+Contact: mailto:6f266fdc1baf2e37@protonmail.com
+Expires: 2027-12-01T00:00:00Z
+Encryption: https://6f266fdc1baf2e37.github.io/keys/pgp.asc
+Canonical: https://6f266fdc1baf2e37.github.io/.well-known/security.txt

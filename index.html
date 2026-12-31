@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>6f266fdc1baf2e37</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,700;1,400;1,700&family=Tektur:wght@500;800&display=swap"
+    />
+    <link rel="stylesheet" href="assets/style.css" />
+    <link rel="alternate" type="application/rss+xml" title="RSS" href="feed.xml" />
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+  </head>
+  <body>
+    <div id="nocss">
+      <strong>No CSS.</strong> This page is readable without styles.
+      <a href="plain.html">Plain HTML version</a>
+    </div>
+    <noscript>
+      <div class="plain">
+        <p><strong>JavaScript is off.</strong></p>
+        <p>
+          This site renders its pages with JS. A plain HTML version is
+          available:
+          <a href="plain.html">plain.html</a>
+        </p>
+        <ul>
+          <li><a href="About/index.md">About (markdown)</a></li>
+          <li><a href="keys/index.md">Keys and verification</a></li>
+          <li><a href="keys/pgp.asc">PGP key</a></li>
+          <li><a href="keys/ssh.txt">SSH key</a></li>
+        </ul>
+      </div>
+    </noscript>
+    <header>
+      <canvas id="banner" role="img" aria-label="Page name"></canvas>
+    </header>
+    <div id="app">
+      <nav>
+        <a href="#/" :aria-current="!section ? 'page' : null">Home</a>
+        <a
+          v-for="s in sections"
+          :key="s"
+          :href="'#/' + s"
+          :aria-current="section === s ? 'page' : null"
+          >{{ label(s) }}</a
+        >
+        <button
+          id="theme"
+          type="button"
+          :title="theme === 'light' ? 'Switch to dark' : 'Switch to light'"
+          :aria-label="theme === 'light' ? 'Switch to dark' : 'Switch to light'"
+          @click="toggleTheme"
+        >
+          {{ theme === "light" ? "L" : "D" }}
+        </button>
+      </nav>
+      <main class="box" :key="route">
+        <p class="path">
+          <span class="cmd"
+            ><a href="#/">{{ user }}</a
+            >:~/<template v-for="(c, i) in crumbs" :key="c.h"
+              ><a :href="c.h">{{ c.t }}</a
+              ><span v-if="i < crumbs.length - 1">/</span></template
+            >$<span class="cur" aria-hidden="true">▊</span></span
+          >
+          <time v-if="doc && doc.date">{{ doc.date }}</time>
+          <span v-if="doc && doc.updated" class="upd">upd {{ doc.updated }}</span>
+          <span v-for="t in doc ? doc.tags : []" :key="t" class="tag"
+            >{{ t }}</span
+          >
+          <span v-if="code" class="lang">{{ code.lang }}</span>
+          <span v-if="line" class="lang">line {{ line }}</span>
+        </p>
+        <p v-if="error" role="alert">{{ error }}</p>
+        <p v-else-if="loading">Loading…</p>
+
+        <div
+          v-else-if="section === 'Manuals' && !code"
+          :class="{ manual: doc }"
+        >
+          <aside v-if="doc">
+            <template v-for="(items, g) in manuals" :key="g">
+              <h3>{{ g }}</h3>
+              <ul>
+                <li v-for="p in items" :key="p">
+                  <a :href="link(p)">{{ name(p) }}</a>
+                </li>
+              </ul>
+            </template>
+          </aside>
+          <article v-if="doc">
+            <div v-html="doc.html"></div>
+          </article>
+          <template v-else>
+            <h1>Manuals</h1>
+            <p v-if="!Object.keys(manuals).length" class="empty">
+              No manuals yet. Add Manuals/project-name/page.md.
+            </p>
+            <template v-for="(items, g) in manuals" :key="g">
+              <h3>{{ g }}</h3>
+              <ul>
+                <li v-for="p in items" :key="p">
+                  <a :href="link(p)">{{ name(p) }}</a>
+                </li>
+              </ul>
+            </template>
+          </template>
+        </div>
+
+        <article v-else-if="doc">
+          <div v-html="doc.html"></div>
+        </article>
+
+        <article v-else-if="code" class="codefile">
+          <p><a :href="encodeURI(code.path)" download>Download</a></p>
+          <div class="code">
+            <button class="copy" type="button">Copy</button>
+            <button class="wrapbtn" type="button" @click="toggleWrap">
+              {{ wrap ? "nowrap" : "wrap" }}
+            </button>
+            <pre :class="{ wrap: wrap }"><code><div
+                v-for="(l, i) in code.lines"
+                :key="i"
+                class="ln"
+                :class="l.c"
+                :data-n="l.n"
+              ><span v-html="l.h"></span></div></code></pre>
+          </div>
+        </article>
+
+        <template v-else-if="section === 'Search'">
+          <h1>Search</h1>
+          <input
+            v-model="query"
+            type="search"
+            placeholder="title, tag or text"
+            aria-label="Search pages"
+          />
+          <p v-if="!found.length" class="empty">
+            No pages match. Try a shorter word.
+          </p>
+          <ul class="list">
+            <li v-for="p in found" :key="p.path">
+              <a :href="link(p.path)">{{ name(p.path) }}</a>
+              <p class="meta">
+                {{ p.path.split('/')[0] }}
+                <button
+                  v-for="t in p.tags"
+                  :key="t"
+                  class="tag"
+                  @click="query = t"
+                >
+                  {{ t }}
+                </button>
+              </p>
+            </li>
+          </ul>
+        </template>
+
+        <template v-else-if="section === 'Web-Assets'">
+          <h1>Web assets</h1>
+          <p v-if="!sites.length && !loose.length" class="empty">
+            Nothing here yet. Add a site: Web-Assets/site-name/index.html
+          </p>
+          <section v-for="s in sites" :key="s.name" class="site">
+            <h2>{{ s.name }}</h2>
+            <p class="meta">
+              {{ s.files.length }} files ·
+              <span class="preview-wrap">
+                <a
+                  class="open-site"
+                  :href="encodeURI(s.entry)"
+                  target="_blank"
+                  rel="noopener"
+                  >Open site <span class="ext">↗</span></a
+                >
+                <span class="preview-pop" aria-hidden="true">
+                  <iframe
+                    :src="encodeURI(s.entry)"
+                    loading="lazy"
+                    tabindex="-1"
+                    title="Preview"
+                    sandbox
+                  ></iframe>
+                </span>
+              </span>
+            </p>
+            <ul class="list">
+              <li v-for="p in s.files" :key="p">
+                {{ p.slice(s.prefix.length) }}
+                <span class="actions"
+                  ><a v-if="p.endsWith('.md')" :href="link(p)">Read</a>
+                  <a v-if="isCode(p)" :href="link(p)">View</a>
+                  <a :href="encodeURI(p)" download>Download</a></span
+                >
+              </li>
+            </ul>
+          </section>
+          <ul v-if="loose.length" class="list">
+            <li v-for="p in loose" :key="p">
+              {{ p.slice(11) }}
+              <span class="actions"
+                ><a
+                  v-if="/\.html?$/i.test(p)"
+                  :href="encodeURI(p)"
+                  target="_blank"
+                  rel="noopener"
+                  >Open site</a
+                >
+                <a v-if="p.endsWith('.md')" :href="link(p)">Read</a>
+                <a v-if="isCode(p)" :href="link(p)">View</a>
+                <a :href="encodeURI(p)" download>Download</a></span
+              >
+            </li>
+          </ul>
+        </template>
+
+        <template v-else>
+          <h1>{{ section ? label(section) : 'Latest news' }}</h1>
+          <p v-if="!posts.length" class="empty">
+            Nothing here yet. Add a .md file to {{ section || 'News' }}.
+          </p>
+          <ul class="list">
+            <li v-for="p in posts" :key="p.path">
+              <a
+                v-if="p.url"
+                :href="p.url"
+                target="_blank"
+                rel="noopener"
+                >{{ name(p.path) }} <span class="ext">↗</span></a
+              >
+              <a v-else :href="link(p.path)">{{ name(p.path) }}</a>
+              <span v-if="p.lang" class="meta"> [{{ p.lang }}]</span>
+              <a v-if="p.url" class="meta" :href="link(p.path)">file</a>
+              <p class="meta">
+                <time v-if="p.date">{{ p.date }}</time>
+                <span v-if="p.url" class="link-url">{{ p.url }}</span>
+                <span v-for="t in p.tags" :key="t" class="tag">{{ t }}</span>
+              </p>
+            </li>
+          </ul>
+        </template>
+      </main>
+    </div>
+    <button id="top" type="button" aria-label="Back to top" hidden>▲</button>
+    <div id="toast" role="status"></div>
+    <footer>
+      <p class="tab">6f266fdc1baf2e37</p>
+      <div class="strip-clip">
+        <canvas id="strip" aria-hidden="true"></canvas>
+      </div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+    <script src="assets/fx.js"></script>
+    <script src="assets/pixels.js"></script>
+    <script src="assets/hl.js"></script>
+    <script src="assets/files.js"></script>
+    <script src="assets/app.js"></script>
+    <script src="assets/ui.js"></script>
+  </body>
+</html>
