@@ -1,70 +1,98 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f172a,50:4338ca,100:06b6d4&height=160&text=Verification&fontColor=ffffff&fontSize=42" width="100%" alt="Verification">
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f172a,50:4338ca,100:06b6d4&height=170&text=Signature%20Verification&fontColor=ffffff&fontSize=38" width="100%" alt="Signature Verification">
 
-![GPG](https://img.shields.io/badge/GPG-Ed25519-4338ca?style=for-the-badge&logo=gnuprivacyguard&logoColor=white)
-![SSH](https://img.shields.io/badge/SSH-Ed25519-0891b2?style=for-the-badge&logo=openssh&logoColor=white)
+![GPG](https://img.shields.io/badge/GPG-Verification-4338ca?style=for-the-badge&logo=gnuprivacyguard&logoColor=white)
+![Ed25519](https://img.shields.io/badge/Algorithm-Ed25519-0891b2?style=for-the-badge)
+![SHA256](https://img.shields.io/badge/Fingerprint-SHA256-2563eb?style=for-the-badge)
+
+[Files](#files) · [Import](#import) · [Fingerprint](#fingerprint) · [Verify](#verify) · [Results](#results)
 
 </div>
 
 ---
 
-## Verify signatures
+<a id="files"></a>
+## Files
 
-### 1. Download files
+Download all four files into the same directory.
 
-Download the following files into the same directory:
-
-| File | Purpose |
+| File | Description |
 |:--|:--|
-| [`pgp.asc`](pgp.asc) | Public PGP key |
-| [`pgp.asc.asc`](pgp.asc.asc) | Public key signature |
+| [`pgp.asc`](pgp.asc) | PGP public key |
+| [`pgp.asc.asc`](pgp.asc.asc) | PGP public key signature |
 | [`ssh.txt`](ssh.txt) | SSH public key |
-| [`ssh.txt.asc`](ssh.txt.asc) | SSH signature |
+| [`ssh.txt.asc`](ssh.txt.asc) | SSH public key signature |
 
-### 2. Import the public key
+<a id="import"></a>
+## Import public key
+
+Import the PGP public key into your GPG keyring:
 
 ```sh
 gpg --import pgp.asc
 ```
 
-### 3. Check the fingerprint
+<a id="fingerprint"></a>
+## Fingerprint verification
+
+Display the imported key fingerprint:
 
 ```sh
 gpg --fingerprint 04F3FB413C53A839B72E525CFB8543E1A728E18C
 ```
 
-Compare the fingerprint with the one published below. For security, obtain the expected fingerprint through an independent trusted channel.
+Expected fingerprint:
 
-### 4. Verify signatures
+```text
+04F3 FB41 3C53 A839 B72E 525C
+FB85 43E1 A728 E18C
+```
 
-Verify the PGP public key:
+Compare it with a fingerprint obtained through an independent trusted channel.
+
+<a id="verify"></a>
+## Verify signatures
+
+Verify the detached signature of the PGP public key:
 
 ```sh
 gpg --verify pgp.asc.asc pgp.asc
 ```
 
-Verify the SSH public key:
+Verify the detached signature of the SSH public key:
 
 ```sh
 gpg --verify ssh.txt.asc ssh.txt
 ```
 
-### Expected result
+<a id="results"></a>
+## Expected results
+
+A successful verification should report:
 
 ```text
-Good signature from ...
+Good signature from "..."
 ```
 
+| Output | Meaning |
+|:--|:--|
+| `Good signature` | File matches the signature |
+| `BAD signature` | File does not match the signature |
+| `No public key` | Signing key is unavailable |
+| `not certified with a trusted signature` | GPG trust has not been established |
+
 > [!IMPORTANT]
-> A `Good signature` confirms that the file matches the signature. It does not independently establish the identity of the signer.
+> `Good signature` confirms cryptographic integrity and that the signature was made by the corresponding private key. It does not independently prove the identity of its owner.
 >
-> The `not certified with a trusted signature` warning is normal if you have not established trust in the signing key.
+> Always compare the PGP fingerprint through an independent trusted channel.
 
 ---
 
 <div align="center">
 
-`GPG` · `Ed25519` · `OpenSSH`
+`GPG` · `OpenPGP` · `Ed25519` · `OpenSSH`
 
 </div>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f172a,50:4338ca,100:06b6d4&height=90&section=footer" width="100%" alt="">
