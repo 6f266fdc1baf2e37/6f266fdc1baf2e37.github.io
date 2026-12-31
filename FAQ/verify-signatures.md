@@ -19,10 +19,10 @@ Download all four files into the same directory.
 
 | File | Description |
 |:--|:--|
-| [`pgp.asc`](pgp.asc) | PGP public key |
-| [`pgp.asc.asc`](pgp.asc.asc) | PGP public key signature |
-| [`ssh.txt`](ssh.txt) | SSH public key |
-| [`ssh.txt.asc`](ssh.txt.asc) | SSH public key signature |
+| [`pgp.asc`](https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/pgp.asc) | PGP public key |
+| [`pgp.asc.asc`](https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/pgp.asc.asc) | PGP public key signature |
+| [`ssh.txt`](https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/ssh.txt) | SSH public key |
+| [`ssh.txt.asc`](https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/ssh.txt.asc) | SSH public key signature |
 
 <a id="import"></a>
 ## Import public key

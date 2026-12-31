@@ -28,8 +28,8 @@
 
 | File | Description |
 |:--|:--|
-| [`pgp.asc`](pgp.asc) | Public key |
-| [`pgp.asc.asc`](pgp.asc.asc) | Detached signature |
+| [`pgp.asc`](https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/pgp.asc) | Public key |
+| [`pgp.asc.asc`](https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/pgp.asc.asc) | Detached signature |
 
 ---
 
@@ -51,8 +51,8 @@ SHA256:Xq4Q31iFteHiMqMU50gnRHQZikgFWcn+nsRCyFcfJlY
 
 | File | Description |
 |:--|:--|
-| [`ssh.txt`](ssh.txt) | Public SSH key |
-| [`ssh.txt.asc`](ssh.txt.asc) | Detached signature |
+| [`ssh.txt`](https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/ssh.txt) | Public SSH key |
+| [`ssh.txt.asc`](https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/ssh.txt.asc) | Detached signature |
 
 ---
 
