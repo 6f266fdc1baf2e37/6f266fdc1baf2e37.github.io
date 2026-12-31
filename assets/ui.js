@@ -65,23 +65,25 @@
 		(e) => {
 			if (still) return;
 			const el = e.target.closest && e.target.closest("a, h2, h3");
-			if (!el || el.children.length || glitching.has(el)) return;
-			const orig = el.textContent;
+			const node = el && el.firstChild;
+			if (!node || el.childNodes.length !== 1 || node.nodeType !== 3 || glitching.has(el)) return;
+			const orig = node.data;
 			if (!orig.trim() || orig.length > 48) return;
 			glitching.add(el);
 			let n = 0;
 			const iv = setInterval(() => {
 				n++;
-				el.textContent = [...orig]
+				const now = [...orig]
 					.map((c) =>
 						c === " " || Math.random() > 0.35
 							? c
 							: GLYPH[(Math.random() * GLYPH.length) | 0],
 					)
 					.join("");
+				node.data = now;
 				if (n >= 6) {
 					clearInterval(iv);
-					el.textContent = orig;
+					node.data = orig;
 					glitching.delete(el);
 				}
 			}, 34);
@@ -108,25 +110,6 @@
 	};
 	window.warnSite = warn;
 	addEventListener("load", () => {
-		// #nocss is hidden by style.css, so a visible one means no styles
-		const nocss = document.getElementById("nocss");
-		if (nocss && getComputedStyle(nocss).display !== "none") {
-			// drop the canvas decorations and apply a small built-in style
-			document
-				.querySelectorAll("header, .strip-clip, #theme, .preview-pop")
-				.forEach((el) => (el.hidden = true));
-			const css = document.createElement("style");
-			css.textContent = [
-				":root{color-scheme:dark light}",
-				"body{max-width:760px;margin:0 auto;padding:16px;font:15px/1.6 monospace;overflow-wrap:anywhere}",
-				"nav{display:flex;flex-wrap:wrap;gap:12px;border-bottom:1px solid;padding-bottom:8px}",
-				"pre{white-space:pre-wrap;border:1px solid;padding:8px}",
-				"table{border-collapse:collapse}td,th{border:1px solid;padding:4px 8px}",
-				"svg{width:1em;height:1em}",
-				"#nocss,#toast:not(.on),[hidden]{display:none}",
-			].join("");
-			document.head.appendChild(css);
-		}
 		const miss = [];
 		if (!window.Vue) miss.push("vue");
 		if (!window.marked) miss.push("marked");

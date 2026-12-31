@@ -176,7 +176,7 @@ async function load(path) {
 				.replace(/^-+|-+$/g, "") || "section";
 		let id = base,
 			n = 2;
-		while (box.content.querySelector("#" + id)) id = base + "-" + n++;
+		while (box.content.querySelector("#" + CSS.escape(id))) id = base + "-" + n++;
 		h.id = id;
 	});
 	// links inside markdown work across the whole project: relative to the file,
@@ -220,7 +220,7 @@ async function load(path) {
 		);
 		if (!m) return;
 		const name = m[1].toLowerCase();
-		const [defTitle, icon, color] = CALLOUTS[name] || [name, "info", "#8c8c8c"];
+		const [defTitle, icon, color] = (Object.hasOwn(CALLOUTS, name) && CALLOUTS[name]) || [name, "info", "#8c8c8c"];
 		p.innerHTML = p.innerHTML.slice(m[0].length);
 		if (!p.innerHTML.trim()) p.remove();
 		const head = document.createElement("div");
@@ -381,7 +381,7 @@ async function loadCode(path, line) {
 		);
 	} else lines = cur.map((h, i) => ({ c: "", n: i + 1, h }));
 	if (line > 0) {
-		if (lines.length > line) lines[line - 1].c += " hl";
+		if (lines.length >= line) lines[line - 1].c += " hl";
 	}
 	try {
 		localStorage.setItem("snap:" + path, text);
@@ -532,12 +532,32 @@ const app = Vue.createApp({
 				.replace(/\.(md|link)$/i, "")
 				.replace(/_/g, " "),
 		toggleTheme() {
-			this.theme = this.theme === "light" ? "dark" : "light";
-			document.documentElement.dataset.theme = this.theme;
+			if (this.busy) return;
+			const next = this.theme === "light" ? "dark" : "light";
+			const root = document.documentElement;
+			const apply = (t) => (root.dataset.theme = t);
 			try {
-				localStorage.setItem("theme", this.theme);
+				localStorage.setItem("theme", next);
 			} catch {}
-			dispatchEvent(new Event("themechange"));
+			this.theme = next;
+			const repaint = () => dispatchEvent(new Event("themechange"));
+			if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+				apply(next);
+				return repaint();
+			}
+			// dark -> grey -> light (and back); canvases follow the CSS colours
+			this.busy = true;
+			root.classList.add("theming");
+			apply("grey");
+			const end = performance.now() + 700;
+			const tick = () => {
+				repaint();
+				if (performance.now() < end) return requestAnimationFrame(tick);
+				root.classList.remove("theming");
+				this.busy = false;
+			};
+			requestAnimationFrame(tick);
+			setTimeout(() => apply(next), 320);
 		},
 		toggleWrap() {
 			this.wrap = !this.wrap;
@@ -609,6 +629,7 @@ const app = Vue.createApp({
 							.map(async (p) => {
 								const r = await fetch(encodeURI(p));
 								const url = (await r.text()).trim().split(/\s+/)[0] || "#";
+								if (!/^https?:\/\//i.test(url)) throw new Error(p + ": not an http link");
 								return { path: p, date: "", tags: [], url };
 							}),
 					);

@@ -204,7 +204,7 @@ article em strong,
 article strong em {
   font-weight: 700;
   font-style: italic;
-  color: #fff;
+  color: var(--fg);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
@@ -249,15 +249,15 @@ blockquote {
   margin: 16px 0;
   padding: 2px 16px;
   border-left: 3px double var(--fg);
-  color: #c8c8c8;
+  color: var(--dim);
 }
 /* callouts */
 .callout {
   --c: #4493f8;
   border-left: 4px solid var(--c);
-  border-top: 1px solid color-mix(in srgb, var(--c) 45%, #000);
-  border-bottom: 1px solid color-mix(in srgb, var(--c) 45%, #000);
-  background: color-mix(in srgb, var(--c) 10%, #000);
+  border-top: 1px solid color-mix(in srgb, var(--c) 45%, var(--bg));
+  border-bottom: 1px solid color-mix(in srgb, var(--c) 45%, var(--bg));
+  background: color-mix(in srgb, var(--c) 10%, var(--bg));
   color: var(--fg);
   padding: 10px 16px;
   margin: 16px 0;
@@ -687,9 +687,9 @@ hr {
   background: linear-gradient(90deg, var(--fg) 50%, transparent 50%) repeat-x 0 0/16px 2px;
 }
 .callout {
-  border: 1px solid color-mix(in srgb, var(--c) 45%, #000);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, var(--bg));
   border-left: 4px solid var(--c);
-  background: color-mix(in srgb, var(--c) 14%, #000);
+  background: color-mix(in srgb, var(--c) 14%, var(--bg));
   padding: 10px 16px;
 }
 .callout .ch {
@@ -767,10 +767,8 @@ pre.wrap code, pre.wrap .ln { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ln.hl { background: rgba(255, 200, 0, 0.14); box-shadow: inset 3px 0 #f1fa8c; }
 
 
-/* visible only when this file did not load */
-#nocss { display: none; }
 /* JavaScript off: hide the Vue app, show the static copy from <noscript> */
-:root:not(.js) :is(#app, header, .strip-clip) { display: none; }
+:root:not(.js) :is(#app, body > header, body > footer) { display: none; }
 .static { overflow-wrap: anywhere; }
 .static table { display: block; overflow-x: auto; }
 #warnbox {
@@ -827,3 +825,35 @@ pre.wrap code, pre.wrap .ln { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 640px) {
   .preview-pop { width: min(320px, 86vw); }
 }
+
+/* theme swap: colours are registered so they can animate */
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --fg { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --dim { syntax: "<color>"; inherits: true; initial-value: #8c8c8c; }
+:root.theming { transition: --bg .32s linear, --fg .32s linear, --dim .32s linear; }
+:root[data-theme="grey"] { --bg: #666; --fg: #fff; --dim: #ddd; --line: #888; --pixoff: #727272; --hl-bg: #555; --pre-bg: #5a5a5a; }
+/* readable syntax colours on white */
+:root[data-theme="light"] :is(.hl-kw, .hl-tag) { color: #b0005a; }
+:root[data-theme="light"] .hl-str { color: #6b5900; }
+:root[data-theme="light"] .hl-com { color: #55607f; }
+:root[data-theme="light"] .hl-num { color: #6b34c9; }
+:root[data-theme="light"] .hl-ty { color: #006b80; }
+:root[data-theme="light"] :is(.hl-fn, .hl-attr) { color: #0f6b2a; }
+:root[data-theme="light"] .hl-op { color: #9a4d00; }
+:root[data-theme="light"] .hl-pre { color: #b00000; }
+:root[data-theme="light"] .ln.del { color: #8a0000; }
+/* small motion that answers the user */
+nav a:active, button:active { transform: translateY(2px); }
+.list li { transition: padding-left .15s; }
+.list li:hover, .list li:focus-within { padding-left: 8px; }
+details[open] > :not(summary) { animation: boxin .2s ease-out; }
+
+/* static version (JavaScript off and html-only.html) */
+.pg { display: none; }
+.pg:target, .static:not(:has(.pg:target)) #about { display: block; }
+.shead { border-bottom: 1px solid var(--fg); background: conic-gradient(var(--pixoff) 0 0) 0 0 / 6px 6px; padding: 24px 12px; }
+.shead svg { display: block; margin: 0 auto; width: min(100%, var(--w)); height: auto; fill: var(--fg); shape-rendering: crispEdges; }
+.pg .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+.pg .box { animation: boxin .22s ease-out; }
+.sfoot { margin-top: auto; padding-top: 48px; }
+.sfoot .strip-clip { background: repeating-linear-gradient(90deg, var(--fg) 0 2px, transparent 2px 3px, var(--fg) 3px 5px, transparent 5px 18px); }

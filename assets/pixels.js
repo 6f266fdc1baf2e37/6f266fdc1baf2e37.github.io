@@ -2,8 +2,9 @@
 // loops forever; the name is a negative mask on a dark plate so it stays readable.
 // Footer: its own independent pattern (no text), full width.
 (() => {
-	const C = 6;
-	const ROWS = 30;
+	let C = 6,
+		ROWS = 30,
+		OY = 0;
 	const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 	const FONT = {
 		// 5x7 glyphs
@@ -76,12 +77,12 @@
 	};
 	readPal();
 	const inMask = (x, y) => {
-		const { left, top, k } = geom;
+		const { left, top, k, ky } = geom;
 		const gx = x - left,
 			gy = y - top;
-		if (gx < 0 || gy < 0 || gy >= 7 * k) return false;
+		if (gx < 0 || gy < 0 || gy >= 7 * ky) return false;
 		const col = Math.floor(gx / k),
-			row = Math.floor(gy / k);
+			row = Math.floor(gy / ky);
 		const n = Math.floor(col / 6),
 			b = col % 6;
 		if (b >= 5 || n >= word.length) return false;
@@ -90,24 +91,32 @@
 
 	function build() {
 		cancelAnimationFrame(frame);
-		cols = Math.ceil(cv.clientWidth / C);
+		const w = word.length * 6 - 1,
+			W = cv.clientWidth,
+			narrow = W < 640;
+		C = narrow ? Math.max(4, Math.min(7, Math.floor(W / (w + 2)))) : 6;
+		cols = Math.ceil(W / C);
+		ROWS = Math.max(9, Math.floor(cv.clientHeight / C));
+		OY = (30 - ROWS) >> 1; // patterns are centred on row 15
 		cv.width = cols * C;
 		cv.height = ROWS * C;
 		fcols = Math.ceil(foot.clientWidth / c);
 		foot.width = fcols * c;
 		foot.height = FROWS * c;
-		const w = word.length * 6 - 1;
-		const k = Math.max(1, Math.min(3, Math.floor((cols - 2) / Math.max(1, w))));
+		const k = Math.max(1, Math.min(3, Math.floor((cols - 2) / w), Math.floor((ROWS - 2) / 7)));
+		// on phones a long name is narrow, so stretch it upwards
+		const ky = narrow ? Math.max(k, Math.min(2, Math.floor((ROWS - 2) / 7))) : k;
 		const left = Math.floor((cols - w * k) / 2),
-			top = Math.floor((ROWS - 7 * k) / 2);
+			top = Math.floor((ROWS - 7 * ky) / 2);
 		geom = {
 			left,
 			top,
 			k,
+			ky,
 			x0: left - 2,
 			x1: left + w * k + 1,
 			y0: top - 2,
-			y1: top + 7 * k + 1,
+			y1: top + 7 * ky + 1,
 		};
 		grains = [];
 		// the name always breaks away to the right
@@ -115,9 +124,9 @@
 			(FONT[ch] || []).forEach((bits, row) => {
 				for (let b = 0; b < 5; b++) {
 					if (!(bits & (16 >> b))) continue;
-					for (let i = 0; i < k * k; i++) {
+					for (let i = 0; i < k * ky; i++) {
 						const x = geom.left + (n * 6 + b) * k + (i % k),
-							y = geom.top + row * k + Math.floor(i / k);
+							y = geom.top + row * ky + Math.floor(i / k);
 						const pos = (x - geom.left) / Math.max(1, w * k);
 						grains.push({
 							x,
@@ -176,7 +185,7 @@
 					const px = Math.round(g.x + g.vx * s),
 						py = Math.round(g.y + g.vy * s);
 					// half the dust follows the pattern, half is plain pixels
-					if (s === 0 || g.pt || fx.cell(did, px, py, ts, cols))
+					if (s === 0 || g.pt || fx.cell(did, px, py + OY, ts, cols))
 						cell(ctx, px, py, C);
 				}
 			}
@@ -190,7 +199,7 @@
 			// pattern everywhere first
 			for (let y = 0; y < ROWS; y++)
 				for (let x = 0; x < cols; x++)
-					if (fx.cell(id, x, y, s, cols)) {
+					if (fx.cell(id, x, y + OY, s, cols)) {
 						ctx.fillStyle = FG;
 						cell(ctx, x, y, C);
 					}
@@ -267,7 +276,10 @@
 	fStart = performance.now();
 	build();
 	let width = innerWidth;
-	addEventListener("themechange", readPal);
+	addEventListener("themechange", () => {
+		readPal();
+		if (still) build();
+	});
 	// clicking the banner rolls a new pattern
 	cv.addEventListener("click", () => {
 		id = fx.pick();
