@@ -7,4 +7,5 @@ window.FILES = [
   "keys/pgp.asc.asc",
   "keys/ssh.txt",
   "keys/ssh.txt.asc",
+  "FAQ/verify-signatures.md",
 ];
