@@ -45,8 +45,7 @@ gpg --fingerprint 04F3FB413C53A839B72E525CFB8543E1A728E18C
 Expected fingerprint:
 
 ```text
-04F3 FB41 3C53 A839 B72E 525C
-FB85 43E1 A728 E18C
+04F3 FB41 3C53 A839 B72E 525C FB85 43E1 A728 E18C
 ```
 
 Compare it with a fingerprint obtained through an independent trusted channel.
