@@ -450,17 +450,6 @@ button.tag:hover {
   font-size: 0.8em;
   color: var(--dim);
 }
-#top {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  width: 36px;
-  height: 36px;
-  z-index: 2;
-}
-#top[hidden] {
-  display: none;
-}
 #toast {
   position: fixed;
   left: 16px;
@@ -479,14 +468,6 @@ button.tag:hover {
 #toast.on {
   opacity: 1;
   transform: none;
-}
-.px {
-  position: fixed;
-  width: 6px;
-  height: 6px;
-  background: var(--fg);
-  pointer-events: none;
-  z-index: 3;
 }
 /* syntax colors */
 .hl-kw {

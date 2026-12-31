@@ -1,8 +1,7 @@
 // small reactions: clicks, downloads, copying, back to top
 (() => {
 	const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-	const toast = document.getElementById("toast"),
-		top = document.getElementById("top");
+	const toast = document.getElementById("toast");
 	let timer;
 	const say = (text) => {
 		toast.textContent = text;
@@ -58,14 +57,6 @@
 			}
 		}
 	});
-	addEventListener(
-		"scroll",
-		() => {
-			top.hidden = scrollY < 300;
-		},
-		{ passive: true },
-	);
-	top.onclick = () => scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
 	// --- site alive: hover glitch, #top pixel lift ---
 	const GLYPH = "#@%&$!?01<>/\\|=+*";
 	const glitching = new WeakSet();
@@ -98,30 +89,6 @@
 		{ passive: true },
 	);
 
-	// back-to-top button breaks into pixels that fly up
-	top.addEventListener("click", () => {
-		if (still) return;
-		const r = top.getBoundingClientRect();
-		for (let i = 0; i < 24; i++) {
-			const px = document.createElement("i");
-			px.className = "px";
-			px.style.left = r.left + Math.random() * r.width + "px";
-			px.style.top = r.top + Math.random() * r.height + "px";
-			document.body.appendChild(px);
-			const dx = (Math.random() - 0.5) * 70,
-				dy = -90 - Math.random() * 140;
-			px.animate(
-				[
-					{ transform: "none", opacity: 1 },
-					{ transform: `translate(${dx}px,${dy}px)`, opacity: 0 },
-				],
-				{
-					duration: 420 + Math.random() * 280,
-					easing: "cubic-bezier(.2,.6,.4,1)",
-				},
-			).onfinish = () => px.remove();
-		}
-	});
 })();
 
 // capability checks: if JS modules or CSS are missing, keep the site usable
