@@ -268,7 +268,7 @@
 		f.fillStyle = FG;
 		for (let y = 0; y < FROWS; y++)
 			for (let x = 0; x < fcols; x++) {
-				let v = !!fx.cell(fid, x, y, fs, fcols);
+				let v = !!fx.cell(fid, x, y + 20, fs, fcols);
 				if (v) cell(f, x, y, c);
 			}
 		if (still) return;
