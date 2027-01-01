@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>verify-signatures - 6f266fdc1baf2e37</title>
+</head>
+<body>
+<p><a href="index.html">Home</a> | <a href="about.html">About</a> | <a href="news.html">News</a> | <a href="projects.html">Projects</a> | <a href="guides.html">Guides</a> | <a href="keys.html">Keys</a> | <a href="faq.html">FAQ</a> | <a href="web-assets.html">Web Assets</a> | <a href="manuals.html">Manuals</a></p>
+<hr>
+<p><a href="#files">Files</a> · <a href="#import">Import</a> · <a href="#fingerprint">Fingerprint</a> · <a href="#verify">Verify</a> · <a href="#results">Results</a></p>
+<hr />
+<p><a id="files"></a></p>
+<h2 id="files">Files</h2>
+<p>Download all four files into the same directory.</p>
+<table border="1">
+<thead>
+<tr>
+<th style="text-align: left;">File</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><a href="https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/pgp.asc"><code>pgp.asc</code></a></td>
+<td style="text-align: left;">PGP public key</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/pgp.asc.asc"><code>pgp.asc.asc</code></a></td>
+<td style="text-align: left;">PGP public key signature</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/ssh.txt"><code>ssh.txt</code></a></td>
+<td style="text-align: left;">SSH public key</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/ssh.txt.asc"><code>ssh.txt.asc</code></a></td>
+<td style="text-align: left;">SSH public key signature</td>
+</tr>
+</tbody>
+</table>
+<p><a id="import"></a></p>
+<h2 id="import-public-key">Import public key</h2>
+<p>Import the PGP public key into your GPG keyring:</p>
+<pre><code class="language-sh">gpg --import pgp.asc
+</code></pre>
+<p><a id="fingerprint"></a></p>
+<h2 id="fingerprint-verification">Fingerprint verification</h2>
+<p>Display the imported key fingerprint:</p>
+<pre><code class="language-sh">gpg --fingerprint 04F3FB413C53A839B72E525CFB8543E1A728E18C
+</code></pre>
+<p>Expected fingerprint:</p>
+<pre><code class="language-text">04F3 FB41 3C53 A839 B72E 525C FB85 43E1 A728 E18C
+</code></pre>
+<p>Compare it with a fingerprint obtained through an independent trusted channel.</p>
+<p><a id="verify"></a></p>
+<h2 id="verify-signatures">Verify signatures</h2>
+<p>Verify the detached signature of the PGP public key:</p>
+<pre><code class="language-sh">gpg --verify pgp.asc.asc pgp.asc
+</code></pre>
+<p>Verify the detached signature of the SSH public key:</p>
+<pre><code class="language-sh">gpg --verify ssh.txt.asc ssh.txt
+</code></pre>
+<p><a id="results"></a></p>
+<h2 id="expected-results">Expected results</h2>
+<p>A successful verification should report:</p>
+<pre><code class="language-text">Good signature from &quot;...&quot;
+</code></pre>
+<table border="1">
+<thead>
+<tr>
+<th style="text-align: left;">Output</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>Good signature</code></td>
+<td style="text-align: left;">File matches the signature</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>BAD signature</code></td>
+<td style="text-align: left;">File does not match the signature</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>No public key</code></td>
+<td style="text-align: left;">Signing key is unavailable</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>not certified with a trusted signature</code></td>
+<td style="text-align: left;">GPG trust has not been established</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Important:</strong>
+<code>Good signature</code> confirms cryptographic integrity and that the signature was made by the corresponding private key. It does not independently prove the identity of its owner.</p>
+<p>Always compare the PGP fingerprint through an independent trusted channel.</p>
+</blockquote>
+<hr />
+<p><code>GPG</code> · <code>OpenPGP</code> · <code>Ed25519</code> · <code>OpenSSH</code></p>
+<hr>
+<p>6f266fdc1baf2e37 | <a href="../">full version</a></p>
+</body>
+</html>

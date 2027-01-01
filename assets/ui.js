@@ -119,10 +119,13 @@
 		if (miss.length) {
 			// turn off the modules that cannot work without their libs
 			document.documentElement.classList.add("degraded");
+			// without these nothing renders: show the #warn text again
+			if (!window.Vue || !window.marked || !window.DOMPurify)
+				document.documentElement.classList.remove("js");
 			warn(
 				"Scripts missing (" +
 					miss.join(", ") +
-					") - some features are off. Plain version: plain.html",
+					") - some features are off. Plain version: plain/",
 				6000,
 			);
 		}

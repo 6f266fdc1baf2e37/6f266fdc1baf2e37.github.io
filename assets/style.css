@@ -767,10 +767,9 @@ pre.wrap code, pre.wrap .ln { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ln.hl { background: rgba(255, 200, 0, 0.14); box-shadow: inset 3px 0 #f1fa8c; }
 
 
-/* JavaScript off: hide the Vue app, show the static copy from <noscript> */
+/* the warning shows only when this file or JavaScript is missing */
+:root.js #warn { display: none; }
 :root:not(.js) :is(#app, body > header, body > footer) { display: none; }
-.static { overflow-wrap: anywhere; }
-.static table { display: block; overflow-x: auto; }
 #warnbox {
   position: fixed;
   left: 16px;
@@ -847,13 +846,3 @@ nav a:active, button:active { transform: translateY(2px); }
 .list li { transition: padding-left .15s; }
 .list li:hover, .list li:focus-within { padding-left: 8px; }
 details[open] > :not(summary) { animation: boxin .2s ease-out; }
-
-/* static version (JavaScript off and html-only.html) */
-.pg { display: none; }
-.pg:target, .static:not(:has(.pg:target)) #about { display: block; }
-.shead { border-bottom: 1px solid var(--fg); background: conic-gradient(var(--pixoff) 0 0) 0 0 / 6px 6px; padding: 24px 12px; }
-.shead svg { display: block; margin: 0 auto; width: min(100%, var(--w)); height: auto; fill: var(--fg); shape-rendering: crispEdges; }
-.pg .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
-.pg .box { animation: boxin .22s ease-out; }
-.sfoot { margin-top: auto; padding-top: 48px; }
-.sfoot .strip-clip { background: repeating-linear-gradient(90deg, var(--fg) 0 2px, transparent 2px 3px, var(--fg) 3px 5px, transparent 5px 18px); }

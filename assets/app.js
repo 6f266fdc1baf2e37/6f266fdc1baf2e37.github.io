@@ -415,6 +415,7 @@ marked.use({
 });
 
 const app = Vue.createApp({
+	template: "#app-template",
 	data: () => ({
 		user: USER,
 		files: [],

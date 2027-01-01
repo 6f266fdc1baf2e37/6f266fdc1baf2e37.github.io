@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keys - 6f266fdc1baf2e37</title>
+</head>
+<body>
+<p><a href="index.html">Home</a> | <a href="about.html">About</a> | <a href="news.html">News</a> | <a href="projects.html">Projects</a> | <a href="guides.html">Guides</a> | <a href="keys.html">Keys</a> | <a href="faq.html">FAQ</a> | <a href="web-assets.html">Web Assets</a> | <a href="manuals.html">Manuals</a></p>
+<hr>
+<hr />
+<h2 id="pgp">PGP</h2>
+<table border="1">
+<thead>
+<tr>
+<th style="text-align: left;">Property</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Primary algorithm</td>
+<td style="text-align: left;">Ed25519</td>
+</tr>
+<tr>
+<td style="text-align: left;">Encryption subkey</td>
+<td style="text-align: left;">CV25519</td>
+</tr>
+<tr>
+<td style="text-align: left;">Created</td>
+<td style="text-align: left;">2026-12-22</td>
+</tr>
+<tr>
+<td style="text-align: left;">Expires</td>
+<td style="text-align: left;">2027-12-22</td>
+</tr>
+</tbody>
+</table>
+<h3 id="fingerprint">Fingerprint</h3>
+<pre><code class="language-text">04F3 FB41 3C53 A839 B72E 525C FB85 43E1 A728 E18C
+</code></pre>
+<h3 id="files">Files</h3>
+<table border="1">
+<thead>
+<tr>
+<th style="text-align: left;">File</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><a href="https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/pgp.asc"><code>pgp.asc</code></a></td>
+<td style="text-align: left;">Public key</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/pgp.asc.asc"><code>pgp.asc.asc</code></a></td>
+<td style="text-align: left;">Detached signature</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="ssh">SSH</h2>
+<h3 id="public-key">Public key</h3>
+<pre><code class="language-text">ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHuxfsYymFMhW7hOhWYVP256yE3UUiuTM7VJYMZq++QT 6f266fdc1baf2e37@protonmail.com
+</code></pre>
+<h3 id="fingerprint_1">Fingerprint</h3>
+<pre><code class="language-text">SHA256:Xq4Q31iFteHiMqMU50gnRHQZikgFWcn+nsRCyFcfJlY
+</code></pre>
+<h3 id="files_1">Files</h3>
+<table border="1">
+<thead>
+<tr>
+<th style="text-align: left;">File</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><a href="https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/ssh.txt"><code>ssh.txt</code></a></td>
+<td style="text-align: left;">Public SSH key</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://raw.githubusercontent.com/6f266fdc1baf2e37/6f266fdc1baf2e37.github.io/main/keys/ssh.txt.asc"><code>ssh.txt.asc</code></a></td>
+<td style="text-align: left;">Detached signature</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="verification">Verification</h2>
+<p>Import the public PGP key:</p>
+<pre><code class="language-sh">gpg --import pgp.asc
+</code></pre>
+<p>Check the fingerprint:</p>
+<pre><code class="language-sh">gpg --fingerprint 04F3FB413C53A839B72E525CFB8543E1A728E18C
+</code></pre>
+<p>Verify both signatures:</p>
+<pre><code class="language-sh">gpg --verify pgp.asc.asc pgp.asc
+gpg --verify ssh.txt.asc ssh.txt
+</code></pre>
+<blockquote>
+<p><strong>Important:</strong>
+Always verify the PGP fingerprint through an independent trusted channel before trusting the key.</p>
+</blockquote>
+<hr />
+<p><code>6f266fdc1baf2e37</code> · <code>Cryptographic identity</code></p>
+<hr>
+<p>6f266fdc1baf2e37 | <a href="../">full version</a></p>
+</body>
+</html>
