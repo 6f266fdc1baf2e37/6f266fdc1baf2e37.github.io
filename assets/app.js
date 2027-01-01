@@ -586,7 +586,11 @@ const app = Vue.createApp({
 			} catch {}
 			this.line = line;
 			const title = (route.split("/")[0] || "Home").replace(/\.md$/i, "");
-			window.banner(title[0].toUpperCase() + title.slice(1));
+			const hit = this.files.find((f) => f === route || f === route + ".md");
+			window.banner(
+				title[0].toUpperCase() + title.slice(1),
+				route.includes("/") && hit ? hit.split("/").pop() : "",
+			);
 			this.route = route;
 			this.anchor = anchor;
 			this.doc = null;

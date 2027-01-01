@@ -44,6 +44,8 @@
 		7: [31, 1, 2, 4, 8, 8, 8],
 		8: [14, 17, 17, 14, 17, 17, 14],
 		9: [14, 17, 17, 15, 1, 2, 12],
+		".": [0, 0, 0, 0, 0, 12, 12],
+		_: [0, 0, 0, 0, 0, 0, 31],
 		"-": [0, 0, 0, 31, 0, 0, 0],
 		" ": [0, 0, 0, 0, 0, 0, 0],
 	};
@@ -66,6 +68,9 @@
 		fStart = 0,
 		phase = 0,
 		geom = { left: 0, top: 0, k: 1, x0: 0, x1: 0, y0: 0, y1: 0 };
+	// section <-> file name swap: ?swap=fade (default) or ?swap=scroll
+	const SWAP = new URLSearchParams(location.search).get("swap") || "fade";
+	let names = [];
 	let gen = 0; // bumped on every banner() so a running animation dies immediately
 	let did = 0; // pattern that shapes the right-falling dust during assembly
 	let FG = "#fff",
@@ -76,7 +81,7 @@
 		OFF = cs.getPropertyValue("--pixoff").trim() || "#181818";
 	};
 	readPal();
-	const inMask = (x, y) => {
+	const inMask = (x, y, word, geom) => {
 		const { left, top, k, ky } = geom;
 		const gx = x - left,
 			gy = y - top;
@@ -89,12 +94,60 @@
 		return !!((FONT[word[n]] || [])[row] & (16 >> b));
 	};
 
+	function layout(text) {
+		const w = text.length * 6 - 1,
+			narrow = cv.clientWidth < 640;
+		const k = Math.max(1, Math.min(3, Math.floor((cols - 2) / w), Math.floor((ROWS - 2) / 7)));
+		const ky = narrow ? Math.max(k, Math.min(2, Math.floor((ROWS - 2) / 7))) : k;
+		const left = Math.floor((cols - w * k) / 2),
+			top = Math.floor((ROWS - 7 * ky) / 2);
+		return { left, top, k, ky, x0: left - 2, x1: left + w * k + 1, y0: top - 2, y1: top + 7 * ky + 1 };
+	}
+
+	// one name on its plate; dy shifts it (scroll), alpha fades it
+	function plate(text, alpha, dy) {
+		const g = layout(text);
+		ctx.globalAlpha = alpha;
+		for (let y = g.y0; y <= g.y1; y++)
+			for (let x = g.x0; x <= g.x1; x++) {
+				const on = inMask(x, y, text, g);
+				const edge =
+					!on &&
+					(inMask(x - 1, y, text, g) || inMask(x + 1, y, text, g) ||
+						inMask(x, y - 1, text, g) || inMask(x, y + 1, text, g));
+				if (!on && !edge) continue;
+				ctx.fillStyle = on ? FG : OFF;
+				cell(ctx, x, y + dy, C);
+			}
+		ctx.globalAlpha = 1;
+	}
+
+	function title(s) {
+		if (names.length < 2) return plate(word, 1, 0);
+		const HOLD = 2,
+			MOVE = 0.6;
+		const n = Math.floor(s / (HOLD + MOVE)),
+			t = s % (HOLD + MOVE);
+		const a = names[n % 2],
+			b = names[(n + 1) % 2];
+		if (t < HOLD) return plate(a, 1, 0);
+		let p = (t - HOLD) / MOVE;
+		p = p * p * (3 - 2 * p);
+		if (SWAP === "scroll") {
+			plate(a, 1, -Math.round(p * ROWS));
+			plate(b, 1, Math.round((1 - p) * ROWS));
+		} else {
+			plate(a, 1 - p, 0);
+			plate(b, p, 0);
+		}
+	}
+
 	function build() {
 		cancelAnimationFrame(frame);
 		const w = word.length * 6 - 1,
 			W = cv.clientWidth,
 			narrow = W < 640;
-		C = narrow ? Math.max(4, Math.min(7, Math.floor(W / (w + 2)))) : 6;
+		C = narrow ? Math.max(2, Math.min(7, Math.floor(W / (w + 2)))) : 6;
 		cols = Math.ceil(W / C);
 		ROWS = Math.max(9, Math.floor(cv.clientHeight / C));
 		OY = (30 - ROWS) >> 1; // patterns are centred on row 15
@@ -203,25 +256,7 @@
 						ctx.fillStyle = FG;
 						cell(ctx, x, y, C);
 					}
-			// name: white letters with a 1-cell (6px) black outline so they read on any pattern
-			const out = [];
-			for (let y = geom.y0; y <= geom.y1; y++)
-				for (let x = geom.x0; x <= geom.x1; x++) {
-					if (inMask(x, y)) continue;
-					if (
-						inMask(x - 1, y) ||
-						inMask(x + 1, y) ||
-						inMask(x, y - 1) ||
-						inMask(x, y + 1)
-					)
-						out.push(x, y);
-				}
-			ctx.fillStyle = OFF;
-			for (let i = 0; i < out.length; i += 2) cell(ctx, out[i], out[i + 1], C);
-			ctx.fillStyle = FG;
-			for (let y = geom.y0; y <= geom.y1; y++)
-				for (let x = geom.x0; x <= geom.x1; x++)
-					if (inMask(x, y)) cell(ctx, x, y, C);
+			title(s);
 		}
 
 		// footer: separate pattern, no text
@@ -240,7 +275,8 @@
 		frame = requestAnimationFrame(draw);
 	}
 
-	window.banner = (name) => {
+	window.banner = (name, file) => {
+		names = file ? [name.toUpperCase(), file.toUpperCase()] : [];
 		gen++;
 		id = fx.pick();
 		fid = fx.pick();
