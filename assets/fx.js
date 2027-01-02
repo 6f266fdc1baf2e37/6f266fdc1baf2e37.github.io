@@ -1,8 +1,9 @@
-// Header scenes: 12 hand-made animations. (x, y, t, w) -> is the square on.
-// The grid is 30 rows high (y = 0..29), centred on row 15.
+// Header scenes: 20 base animations x 262144 variants = 5242880.
+// (id, x, y, t, w) -> is the square on. Grid is 30 rows high, centred on row 15.
 (() => {
-	const { sin, abs, floor, round, hypot, min } = Math;
-	const h = (n) => { const s = sin(n * 127.1) * 43758.5453; return s - floor(s); };
+	const { sin, abs, floor, round, hypot, min, max } = Math;
+	let seed = 0; // set per variant, changes every random layout
+	const h = (n) => { const s = sin((n + seed * 17.31) * 127.1) * 43758.5453; return s - floor(s); };
 	const m = (a, b) => ((a % b) + b) % b;
 	const bit = (rows, x, y) =>
 		y >= 0 && y < rows.length && x >= 0 && x < rows[y].length && rows[y][x] === "#";
@@ -112,41 +113,189 @@
 			}
 			return false;
 		},
+			// bouncing balls
+		(x, y, t, w) => {
+			for (let i = 0; i < 5; i++) {
+				const bx = m(h(i) * w + t * (8 + h(i + 9) * 14), w);
+				const by = 26 - abs(sin(t * (2 + h(i + 4) * 2) + i)) * 20;
+				if (hypot(x - bx, y - by) < 2.6) return true;
+			}
+			return y === 29;
+		},
+		// rising bubbles
+		(x, y, t) => {
+			const c = floor(x / 8), r = 1 + floor(h(c + 2) * 3);
+			const by = 34 - m(t * (5 + h(c) * 8) + h(c + 1) * 40, 40);
+			return abs(hypot(x - c * 8 - 4 - sin(t * 2 + c) * 1.5, y - by) - r) < 0.6;
+		},
+		// equalizer
+		(x, y, t) => {
+			const b = floor(x / 4);
+			const top = 28 - abs(sin(t * (2 + h(b) * 5) + h(b + 1) * 6)) * (6 + h(b + 2) * 20);
+			return x % 4 < 3 && y >= top && y % 2 === 0;
+		},
+		// ripples
+		(x, y, t, w) => {
+			const d = min(hypot(x - w * 0.25, y - 15), hypot(x - w * 0.75, y - 15));
+			return m(d - t * 9, 9) < 1.4;
+		},
+		// rocket in space
+		(x, y, t, w) => {
+			const rx = floor(m(t * 18, w + 30)) - 12, dx = x - rx, dy = y - 15 - round(sin(t * 3) * 5);
+			if (dx >= 0 && dx < 11 && abs(dy) <= (dx > 7 ? 10 - dx : 2)) return !(dx === 6 && dy === 0);
+			if (dx >= 0 && dx < 3 && abs(dy) <= 4 - dx) return true;
+			if (dx < 0 && dx > -9) return abs(dy) < 2 && h(x + floor(t * 20) * 7 + y * 31) > -dx / 10;
+			return h(floor(x + t * 30) + y * 57) > 0.985;
+		},
+		// fish tank
+		(x, y, t, w) => {
+			for (let i = 0; i < 4; i++) {
+				const dir = i % 2 ? -1 : 1;
+				const fx = m(h(i) * w + dir * t * (6 + h(i + 1) * 9), w + 16) - 8;
+				const dx = round((x - fx) * dir), dy = y - 5 - i * 6;
+				if (abs(dx) <= 4 && abs(dy) <= 2 - floor(abs(dx) / 2)) return !(dx === 2 && dy === 0);
+				if (dx < -4 && dx > -8 && abs(dy) <= -dx - 4) return true;
+			}
+			return x % 17 === 0 && y > 22 + h(x) * 5;
+		},
+		// rotating windmills
+		(x, y, t) => {
+			const c = floor(x / 30), dx = x - c * 30 - 15, dy = y - 13;
+			if (y > 13 && abs(dx) < 1.5) return true;
+			const r = hypot(dx, dy);
+			return r < 11 && (r < 2 || sin(Math.atan2(dy, dx) * 4 - t * (2 + h(c) * 3)) > 0.75);
+		},
+		// interference waves
+		(x, y, t) => sin(x / 6 + t * 2) + sin(y / 3 - t * 3) + sin((x + y) / 9 + t) > 1.4,
 	];
 
-	// 12 different weights, common -> rare, total exactly 3141593 (pi * 1e6)
-	const WEIGHT = SCENES.map((_, i) => 40276 * (12 - i) + 5 + (i < 5));
-	const TOTAL = WEIGHT.reduce((a, b) => a + b, 0);
-	let last = -1;
-
-	// Per-visitor memory (this browser only): a scene seen often gets picked less.
-	// The penalty halves every HALF_LIFE, so it comes back with time.
-	const KEY = "fx-seen", HALF_LIFE = 6 * 3600e3;
-	let mem = { at: Date.now(), n: [] };
-	const load = () => {
-		try {
-			const v = JSON.parse(localStorage.getItem(KEY));
-			if (v && Array.isArray(v.n) && Number.isFinite(v.at)) mem = v;
-		} catch {}
-		const now = Date.now(), k = 0.5 ** (Math.max(0, now - mem.at) / HALF_LIFE);
-		mem = { at: now, n: SCENES.map((_, i) => (Number(mem.n[i]) || 0) * k) };
+	// A variant id packs: base (20) + 18 bits of options.
+	const COUNT = SCENES.length * 262144; // 5242880
+	const decode = (id) => {
+		const v = floor(id / SCENES.length);
+		return {
+			base: id % SCENES.length,
+			mirror: v & 1,
+			speed: [0.6, 0.85, 1.15, 1.5][(v >> 1) & 3],
+			wide: 1 + ((v >> 3) & 1),
+			motion: (v >> 4) & 3,
+			extra: (v >> 6) & 7,
+			fill: (v >> 9) & 7,
+			seed: (v >> 12) & 63,
+		};
 	};
 
+	const MOTION = [
+		(x, y) => y,
+		(x, y, t) => y + round(sin(x / 9 + t * 2) * 2), // wave
+		(x, y) => y + (floor(x / 12) % 2 ? 2 : -2), // steps
+		(x, y, t) => y + round(sin(t * 3) * 2), // bounce
+	];
+
+	const EXTRA = [
+		() => false,
+		(x, y, t) => h(x * 7 + y * 113) > 0.985 && sin(t * 3 + x) > 0, // stars
+		(x, y, t) => y < 2 && m(x - floor(t * 12), 8) < 4, // top ticker
+		(x, y, t) => y > 27 && m(x + floor(t * 12), 6) < 3, // road
+		(x, y, t) => h(x * 3) > 0.9 && m(y - floor(t * 9) - x, 30) === 0, // drizzle
+		(x, y, t) => h(x * 5) > 0.9 && m(y + floor(t * 7) + x, 30) === 0, // sparks
+		(x, y, t, w) => x === floor(m(t * 40, w)) && y % 2 === 0, // scan line
+		(x, y, t) => (y === 0 || y === 29) && m(x + (y ? -1 : 1) * floor(t * 8), 4) === 0, // dots
+	];
+
+	// how lit squares of the base scene are textured
+	const FILL = [
+		() => true,
+		(x, y) => (x + y) % 2 === 0, // checker
+		(x, y) => y % 3 !== 0, // horizontal stripes
+		(x, y) => x % 3 !== 0, // vertical stripes
+		(x, y) => m(x + y, 4) !== 0, // diagonal
+		(x, y, t) => m(x - y - floor(t * 10), 6) !== 0, // moving diagonal
+		(x, y) => !(x % 3 === 1 && y % 3 === 1), // holes
+		(x, y, t) => h(x * 31 + y * 17 + floor(t * 10)) > 0.12, // flicker
+	];
+
+	let cache = { id: -1 };
+	const cell = (id, x, y, t, w) => {
+		if (cache.id !== id) cache = { id, ...decode(id) };
+		const o = cache;
+		seed = o.seed;
+		const tt = t * o.speed;
+		let sx = o.mirror ? w - 1 - x : x;
+		sx = floor(sx / o.wide);
+		const sy = MOTION[o.motion](x, y, t);
+		if (SCENES[o.base](sx, sy, tt + seed * 0.37, Math.ceil(w / o.wide)) && FILL[o.fill](x, y, t)) return true;
+		return EXTRA[o.extra](x, y, t, w);
+	};
+
+	// Per-visitor memory, stored only in this browser (localStorage).
+	// Each base scene, motion, extra and fill remembers when it was last shown:
+	// just shown -> blocked for a few picks, long unseen -> higher chance.
+	const KEY = "fx-seen2", RECENT = 500, DAY = 24 * 3600e3;
+	const PARTS = { base: SCENES.length, motion: MOTION.length, extra: EXTRA.length, fill: FILL.length };
+	const BLOCK = { base: 8, motion: 1, extra: 3, fill: 3 };
+	let mem = null;
+
+	const fresh = () => {
+		const v = { step: 0, recent: [] };
+		for (const k in PARTS) v[k] = Array.from({ length: PARTS[k] }, () => [0, 0]); // [step, time]
+		return v;
+	};
+	const load = () => {
+		const v = fresh();
+		try {
+			const s = JSON.parse(localStorage.getItem(KEY));
+			if (s) {
+				v.step = Number(s.step) || 0;
+				if (Array.isArray(s.recent)) v.recent = s.recent.slice(-RECENT);
+				for (const k in PARTS)
+					v[k] = v[k].map((d, i) => (Array.isArray(s[k]?.[i]) ? s[k][i] : d));
+			}
+			mem = v;
+		} catch {
+			mem ||= v; // storage blocked: remember until the tab closes
+		}
+	};
+
+	const choose = (k) => {
+		const now = Date.now();
+		const weights = mem[k].map(([step, time]) => {
+			if (!step) return 40; // never shown: strongly preferred
+			const gap = mem.step - step;
+			if (gap < BLOCK[k]) return 0;
+			return 1 + min(gap, 100) + 20 * min(max(0, now - time) / DAY, 2);
+		});
+		let r = Math.random() * weights.reduce((a, b) => a + b, 0), i = 0;
+		while (i < weights.length - 1 && r >= weights[i]) r -= weights[i++];
+		return i;
+	};
+
+	let last = -1;
 	window.fx = {
+		count: COUNT,
 		pick() {
 			load();
-			const own = WEIGHT.map((w, i) => (i === last ? 0 : w / (1 + mem.n[i]) ** 2));
-			let r = Math.random() * own.reduce((a, b) => a + b, 0), id = 0;
-			while (id < own.length - 1 && r >= own[id]) r -= own[id++];
-			return (last = id);
+			let id;
+			do {
+				let base = choose("base");
+				if (base === last) base = (base + 1) % SCENES.length;
+				const rnd = (n) => floor(Math.random() * n);
+				const v = rnd(2) | (rnd(4) << 1) | (rnd(2) << 3) | (choose("motion") << 4) |
+					(choose("extra") << 6) | (choose("fill") << 9) | (rnd(64) << 12);
+				id = v * SCENES.length + base;
+			} while (mem.recent.includes(id));
+			last = id % SCENES.length;
+			return id;
 		},
 		// call when a scene is really shown in the header
 		seen(id) {
 			load();
-			mem.n[id]++;
+			const o = decode(id);
+			mem.step++;
+			for (const k in PARTS) mem[k][o[k]] = [mem.step, Date.now()];
+			mem.recent = [...mem.recent, id].slice(-RECENT);
 			try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {}
 		},
-		cell: (id, x, y, t, w) => SCENES[id](x, y, t, w),
-		weights: WEIGHT,
+		cell,
 	};
 })();
