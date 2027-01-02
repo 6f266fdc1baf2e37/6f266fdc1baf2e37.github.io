@@ -382,46 +382,26 @@
 		return EXTRA[o.extra](x, y, t, w);
 	};
 
-	// Per-visitor memory, stored only in this browser (localStorage).
-	// Each base scene, motion, extra and fill remembers when it was last shown:
-	// just shown -> blocked for a few picks, long unseen -> higher chance.
-	const KEY = "fx-seen2", RECENT = 500, DAY = 24 * 3600e3;
-	const PARTS = { base: SCENES.length, motion: MOTION.length, extra: EXTRA.length, fill: FILL.length };
-	const BLOCK = { base: 16, motion: 1, extra: 3, fill: 3 };
-	let mem = null;
-
-	const fresh = () => {
-		const v = { step: 0, recent: [] };
-		for (const k in PARTS) v[k] = Array.from({ length: PARTS[k] }, () => [0, 0]); // [step, time]
-		return v;
-	};
+	// Per-visitor queue of base scenes, stored only in this browser:
+	// front = not shown for the longest time. The next one is drawn from the
+	// front POOL, a shown one goes to the back, so it can't return for a while.
+	const KEY = "fx-queue", POOL = 8;
+	const rnd = (n) => floor(Math.random() * n);
+	let queue = null;
 	const load = () => {
-		const v = fresh();
+		let saved = null;
 		try {
-			const s = JSON.parse(localStorage.getItem(KEY));
-			if (s) {
-				v.step = Number(s.step) || 0;
-				if (Array.isArray(s.recent)) v.recent = s.recent.slice(-RECENT);
-				for (const k in PARTS)
-					v[k] = v[k].map((d, i) => (Array.isArray(s[k]?.[i]) ? s[k][i] : d));
-			}
-			mem = v;
-		} catch {
-			mem ||= v; // storage blocked: remember until the tab closes
-		}
+			saved = JSON.parse(localStorage.getItem(KEY));
+		} catch {}
+		if (!Array.isArray(saved)) saved = queue || [];
+		const known = [...new Set(saved)].filter((b) => Number.isInteger(b) && b >= 0 && b < SCENES.length);
+		// scenes the queue doesn't know yet are mixed into random places
+		for (let b = 0; b < SCENES.length; b++)
+			if (!known.includes(b)) known.splice(rnd(known.length + 1), 0, b);
+		queue = known;
 	};
-
-	const choose = (k) => {
-		const now = Date.now();
-		const weights = mem[k].map(([step, time]) => {
-			if (!step) return 40; // never shown: strongly preferred
-			const gap = mem.step - step;
-			if (gap < BLOCK[k]) return 0;
-			return 1 + min(gap, 100) + 20 * min(max(0, now - time) / DAY, 2);
-		});
-		let r = Math.random() * weights.reduce((a, b) => a + b, 0), i = 0;
-		while (i < weights.length - 1 && r >= weights[i]) r -= weights[i++];
-		return i;
+	const save = () => {
+		try { localStorage.setItem(KEY, JSON.stringify(queue)); } catch {}
 	};
 
 	let last = -1;
@@ -429,26 +409,18 @@
 		count: COUNT,
 		pick() {
 			load();
-			let id;
-			do {
-				let base = choose("base");
-				if (base === last) base = (base + 1) % SCENES.length;
-				const rnd = (n) => floor(Math.random() * n);
-				const v = rnd(2) | (rnd(4) << 1) | (rnd(2) << 3) | (choose("motion") << 4) |
-					(choose("extra") << 6) | (choose("fill") << 9) | (rnd(32) << 12);
-				id = v * SCENES.length + base;
-			} while (mem.recent.includes(id));
-			last = id % SCENES.length;
-			return id;
+			save();
+			const pool = queue.slice(0, POOL).filter((b) => b !== last);
+			last = pool[rnd(pool.length)];
+			const v = rnd(2 ** 17); // every option is equally likely
+			return v * SCENES.length + last;
 		},
 		// call when a scene is really shown in the header
 		seen(id) {
 			load();
-			const o = decode(id);
-			mem.step++;
-			for (const k in PARTS) mem[k][o[k]] = [mem.step, Date.now()];
-			mem.recent = [...mem.recent, id].slice(-RECENT);
-			try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {}
+			const b = id % SCENES.length;
+			queue = [...queue.filter((q) => q !== b), b];
+			save();
 		},
 		cell,
 	};
