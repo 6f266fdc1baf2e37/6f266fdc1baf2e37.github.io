@@ -245,6 +245,7 @@
 			if (still || !alive) {
 				phase = 1;
 				fxStart = now;
+				fx.seen(id);
 			}
 			if (still) return;
 		} else {
@@ -321,6 +322,7 @@
 		id = fx.pick();
 		fxStart = performance.now();
 		did = fx.pick();
+		fx.seen(id);
 	});
 	addEventListener("resize", () => {
 		if (innerWidth !== width) {

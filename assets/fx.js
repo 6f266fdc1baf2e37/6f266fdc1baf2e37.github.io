@@ -119,14 +119,32 @@
 	const TOTAL = WEIGHT.reduce((a, b) => a + b, 0);
 	let last = -1;
 
+	// Per-visitor memory (this browser only): a scene seen often gets picked less.
+	// The penalty halves every HALF_LIFE, so it comes back with time.
+	const KEY = "fx-seen", HALF_LIFE = 6 * 3600e3;
+	let mem = { at: Date.now(), n: [] };
+	const load = () => {
+		try {
+			const v = JSON.parse(localStorage.getItem(KEY));
+			if (v && Array.isArray(v.n) && Number.isFinite(v.at)) mem = v;
+		} catch {}
+		const now = Date.now(), k = 0.5 ** (Math.max(0, now - mem.at) / HALF_LIFE);
+		mem = { at: now, n: SCENES.map((_, i) => (Number(mem.n[i]) || 0) * k) };
+	};
+
 	window.fx = {
 		pick() {
-			let id;
-			do {
-				let r = Math.random() * TOTAL;
-				for (id = 0; r >= WEIGHT[id]; id++) r -= WEIGHT[id];
-			} while (id === last); // never the same scene twice in a row
+			load();
+			const own = WEIGHT.map((w, i) => (i === last ? 0 : w / (1 + mem.n[i]) ** 2));
+			let r = Math.random() * own.reduce((a, b) => a + b, 0), id = 0;
+			while (id < own.length - 1 && r >= own[id]) r -= own[id++];
 			return (last = id);
+		},
+		// call when a scene is really shown in the header
+		seen(id) {
+			load();
+			mem.n[id]++;
+			try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {}
 		},
 		cell: (id, x, y, t, w) => SCENES[id](x, y, t, w),
 		weights: WEIGHT,
