@@ -1,4 +1,4 @@
-// Header scenes: 20 base animations x 262144 variants = 5242880.
+// Header scenes: 40 base animations x 131072 variants = 5242880.
 // (id, x, y, t, w) -> is the square on. Grid is 30 rows high, centred on row 15.
 (() => {
 	const { sin, abs, floor, round, hypot, min, max } = Math;
@@ -12,6 +12,36 @@
 		["..........#.#", "#.........###", "#........##.#", ".#.......####", ".##########..", "..########...", "..#.#..#.#...", ".#..#..#..#.."],
 		["..........#.#", "..........###", "##.......##.#", "..#......####", "..#########..", "..########...", "...##...##...", "...##...##..."],
 	];
+
+	// 5 rows high; 3 wide (15 bits), M and W are 5 wide (25 bits)
+	const F = {
+		A: "010101111101101", B: "110101110101110", C: "011100100100011", D: "110101101101110",
+		E: "111100110100111", F: "111100110100100", G: "011100101101011", I: "111010010010111",
+		K: "101101110101101", L: "100100100100111", M: "1000111011101011000110001", N: "110101101101101",
+		O: "010101101101010", P: "110101110100100", Q: "010101101111011", R: "110101110101101",
+		S: "011100010001110", T: "111010010010010", U: "101101101101111", V: "101101101101010",
+		W: "1000110001101011101110001", X: "101101010101101", H: "101101111101101", Y: "101101010010010",
+		J: "001001001101010", Z: "111001010100111",
+		1: "010110010010111", 2: "110001010100111", 3: "110001010001110", 5: "111100110001110",
+		6: "011100111101111", 7: "111001010010010", 8: "111101111101111", 4: "101101111001001", 9: "111101111001110", 0: "111101101101111",
+		"-": "000000111000000", "/": "001001010100100", ">": "100010001010100", ":": "000010000010000",
+		"%": "101001010100101", "?": "110001010000010", "_": "000000000000111",
+	};
+	const size = (ch) => (F[ch]?.length ?? 15) / 5;
+	const width = (str) => [...str].reduce((a, ch) => a + size(ch) + 1, -1);
+	// is (x, y) lit when str is written with its top left corner at (0, 0)
+	const text = (str, x, y) => {
+		if (x < 0 || y < 0 || y > 4) return false;
+		for (const ch of str) {
+			const n = size(ch);
+			if (x < n) return F[ch]?.[y * n + x] === "1";
+			if ((x -= n + 1) < 0) return false;
+		}
+		return false;
+	};
+	const ticker = (str, x, y, t, w) => text(str, x - w + floor(m(t * 24, w + width(str))), y - 20);
+	const words = new Set(); // scenes with letters: never mirrored or textured
+	const word = (fn) => (words.add(fn), fn);
 
 	const SCENES = [
 		// rain with splashes
@@ -99,7 +129,7 @@
 			if (d >= 0 && d < 45) return abs(y - cy) <= (d < 4 ? 2 : d < 32 ? 1 : 0) && !(d === 2 && y === cy - 1);
 			return d < -2 && x % 23 === 0 && abs(y - cy) < 1;
 		},
-		// fireworks (rarest)
+		// fireworks
 		(x, y, t, w) => {
 			for (let i = 0; i < 5; i++) {
 				const s = t * 0.8 + i / 5, k = floor(s) * 5 + i, p = s - floor(s);
@@ -167,10 +197,133 @@
 		},
 		// interference waves
 		(x, y, t) => sin(x / 6 + t * 2) + sin(y / 3 - t * 3) + sin((x + y) / 9 + t) > 1.4,
+		// cava: bars with falling peaks
+		(x, y, t) => {
+			if (x % 4 === 3) return false;
+			const b = floor(x / 4);
+			const lvl = (a) => 2 + 22 * abs(sin(a * (1.7 + h(b) * 3) + b * 0.7) * sin(a * 0.9 + b * 0.23));
+			const now = lvl(t);
+			let peak = now;
+			for (let i = 1; i < 6; i++) peak = max(peak, lvl(t - i * 0.12) - i);
+			return y >= 29 - now || y === floor(28 - peak);
+		},
+		// cava mirrored around the middle
+		(x, y, t, w) => {
+			if (x % 3 === 2) return false;
+			const b = floor(abs(x - w / 2) / 3);
+			const a = 1 + 13 * abs(sin(t * 3 + b * 0.5) * sin(t * 1.3 - b * 0.17 + h(b)));
+			return abs(y - 15) <= a;
+		},
+		// oscilloscope
+		(x, y, t) =>
+			abs(y - 15 - sin(x / 8 + t * 4) * 9 * sin(t * 0.7)) < 0.8 ||
+			abs(y - 15 - sin(x / 3 - t * 6) * 4) < 0.6,
+		// doom fire
+		(x, y, t) => {
+			const heat = (y - 6) / 23 + (h(x + floor(t * 12 + y) * 57) - 0.5) * 0.7 + sin(x / 5 + t * 3) * 0.12;
+			return heat > 0.6 || (heat > 0.35 && (x + y) % 2 === 0);
+		},
+		// game of life gliders
+		(x, y, t) => {
+			const s = floor(t * 8), g = floor(s / 4);
+			x = floor(x / 2);
+			y = floor(y / 2);
+			const u = m(x - g, 14), v = m(y - g, 14);
+			const G = [[".#.", "..#", "###"], ["#.#", ".##", ".#."], ["..#", "#.#", ".##"], ["#..", ".##", "##."]];
+			const p = s % 4;
+			return bit(G[p], u - (p > 1 ? 1 : 0), v - (p > 0 ? 1 : 0));
+		},
+		// bouncing logo: will it hit the corner?
+		word((x, y, t, w) => {
+			const tri = (a, n) => abs(m(a, 2 * n) - n);
+			const bx = floor(tri(t * 17, max(1, w - 17))), by = floor(tri(t * 11, 30 - 9));
+			const dx = x - bx, dy = y - by;
+			if (dx < 0 || dy < 0 || dx > 16 || dy > 8) return false;
+			return dx === 0 || dy === 0 || dx === 16 || dy === 8 || text("VIM", dx - 3, dy - 2);
+		}),
+		// sl: you typed ls wrong
+		(x, y, t, w) => {
+			const dx = x - (w - floor(m(t * 20, w + 70))), dy = y - 16;
+			if (y === 28) return true;
+			if (dx >= 4 && dx < 8 && dy >= -3 && dy < 2) return true; // chimney
+			if (dx >= 0 && dx < 22 && dy >= 2 && dy < 8) return true; // boiler
+			if (dx >= 22 && dx < 34 && dy >= -3 && dy < 8) return !(dx > 24 && dx < 31 && dy >= -1 && dy < 3);
+			if (dx >= 36 && dx < 56 && dy >= 1 && dy < 8) return dy > 2 || dx % 3 > 0; // coal car
+			if ([4, 13, 27, 41, 50].some((c) => hypot(dx - c, dy - 9.5) < 2.4)) return true;
+			const s = m(x - floor(t * 6), 7);
+			return dx > 5 && dx < 50 && dy < -3 && hypot(s - 3, dy + 7 - sin(dx / 5) * 2) < 2.5 - dx / 30;
+		},
+		word((x, y, t, w) => ticker("KERNEL PANIC - NOT SYNCING", x, y, t, w) || (y === 28 && m(t, 1) < 0.5)),
+		// sudo rm -rf: typed, then the screen falls apart
+		word((x, y, t, w) => {
+			const s = "> SUDO RM -RF /", p = m(t, 7);
+			const x0 = floor((w - width(s)) / 2);
+			const fall = p > 3.5 ? floor((p - 3.5) * (6 + h(x) * 14)) : 0;
+			const n = min(s.length, floor(p * 6));
+			if (text(s.slice(0, n), x - x0, y - fall - 20)) return true;
+			return p <= 3.5 && y - 20 >= 0 && y - 20 < 5 && x === x0 + width(s.slice(0, n)) + 2 && m(t, 0.6) < 0.3;
+		}),
+		// fork bomb as a growing tree
+		(x, y, t, w) => {
+			const depth = floor(m(t * 1.5, 7));
+			const row = floor((29 - y) / 5);
+			if (row < 0 || row > depth || row > 5) return false;
+			const span = w / 2 ** row, i = floor(x / span), mid = floor((i + 0.5) * span);
+			const v = (29 - y) % 5;
+			if (v < 3) return x === mid;
+			return abs(x - mid) <= span / 4 && (v === 3 || abs(x - mid) >= floor(span / 4));
+		},
+		// the answer: a big 42
+		word((x, y, t, w) => {
+			const dx = floor((x - w / 2 + 14) / 4), dy = floor((y - 5) / 4);
+			if (text("42", dx, dy)) return true;
+			return h(x * 13 + y * 101) > 0.97 && sin(t * 3 + x + y) > 0;
+		}),
+		word((x, y, t, w) => {
+			const p = floor(m(t * 12, 101)), s = ">>> EMERGING " + p + "%";
+			if (text(s, x - floor((w - width(s)) / 2), y - 18)) return true;
+			const l = floor(w * 0.1), r = floor(w * 0.9);
+			return y >= 25 && y < 28 && x >= l && x <= r && (y !== 26 || x === l || x === r || x < l + ((r - l) * p) / 100);
+		}),
+		// konami code
+		(x, y, t) => {
+			const A = [[0, 1], [0, 1], [2, 3], [2, 3]].flat();
+			const q = x + floor(t * 18), d = A[m(floor(q / 12), 8)];
+			const u = m(q, 12) - 5, v = y - 22;
+			if (abs(u) > 4 || abs(v) > 4) return false;
+			const a = d < 2 ? u : v, b = (d < 2 ? v : u) * (d % 2 ? -1 : 1);
+			return b < 0 ? abs(a) <= b + 4 : abs(a) <= 1;
+		},
+		word((x, y, t, w) => ticker("HOW TO EXIT VIM?   :WQ   :Q   PLS", x, y, t, w)),
+		word((x, y, t, w) => ticker("BTW I USE GENTOO   COMPILING SINCE 2002", x, y, t, w)),
+		// segfault glitch
+		word((x, y, t, w) => {
+			const k = floor(t * 9), band = floor(y / 3);
+			const shift = h(band + k * 13) > 0.8 ? round((h(k + band) - 0.5) * 14) : 0;
+			if (text("SEGFAULT", x - shift - floor((w - width("SEGFAULT")) / 2), y - 21)) return true;
+			return h(floor((x + shift) / 5) + band * 71 + k * 7) > 0.96;
+		}),
+		// warp through stars
+		(x, y, t, w) => {
+			const dx = x - w / 2, dy = y - 15, d = hypot(dx, dy);
+			const a = floor((Math.atan2(dy, dx) + Math.PI) * 40);
+			const p = m(t * (0.6 + h(a)) + h(a + 9), 1);
+			const r = p * p * w * 0.55;
+			return h(a + 3) > 0.45 && d <= r && d > r - 1 - p * 8;
+		},
+		// square tunnel
+		(x, y, t, w) => {
+			const d = max(abs(x - w / 2) / 2.5, abs(y - 15));
+			return m(Math.log(d + 1) * 5 - t * 4, 3) < 1;
+		},
+		// sierpinski triangles scrolling by
+		(x, y, t) => ((x + floor(t * 6)) & (y + floor(t * 3))) === 0,
+		// plasma
+		(x, y, t, w) => sin(x / 9 + t) + sin(hypot(x - w / 2, (y - 15) * 2) / 7 - t * 2) + sin((x - y * 2) / 11 + t) > 0.8,
 	];
 
-	// A variant id packs: base (20) + 18 bits of options.
-	const COUNT = SCENES.length * 262144; // 5242880
+	// A variant id packs: base (40) + 17 bits of options.
+	const COUNT = SCENES.length * 131072; // 5242880
 	const decode = (id) => {
 		const v = floor(id / SCENES.length);
 		return {
@@ -181,7 +334,7 @@
 			motion: (v >> 4) & 3,
 			extra: (v >> 6) & 7,
 			fill: (v >> 9) & 7,
-			seed: (v >> 12) & 63,
+			seed: (v >> 12) & 31,
 		};
 	};
 
@@ -221,10 +374,11 @@
 		const o = cache;
 		seed = o.seed;
 		const tt = t * o.speed;
-		let sx = o.mirror ? w - 1 - x : x;
+		const isWord = words.has(SCENES[o.base]);
+		let sx = o.mirror && !isWord ? w - 1 - x : x;
 		sx = floor(sx / o.wide);
 		const sy = MOTION[o.motion](x, y, t);
-		if (SCENES[o.base](sx, sy, tt + seed * 0.37, Math.ceil(w / o.wide)) && FILL[o.fill](x, y, t)) return true;
+		if (SCENES[o.base](sx, sy, tt + seed * 0.37, Math.ceil(w / o.wide)) && (isWord || FILL[o.fill](x, y, t))) return true;
 		return EXTRA[o.extra](x, y, t, w);
 	};
 
@@ -233,7 +387,7 @@
 	// just shown -> blocked for a few picks, long unseen -> higher chance.
 	const KEY = "fx-seen2", RECENT = 500, DAY = 24 * 3600e3;
 	const PARTS = { base: SCENES.length, motion: MOTION.length, extra: EXTRA.length, fill: FILL.length };
-	const BLOCK = { base: 8, motion: 1, extra: 3, fill: 3 };
+	const BLOCK = { base: 16, motion: 1, extra: 3, fill: 3 };
 	let mem = null;
 
 	const fresh = () => {
@@ -281,7 +435,7 @@
 				if (base === last) base = (base + 1) % SCENES.length;
 				const rnd = (n) => floor(Math.random() * n);
 				const v = rnd(2) | (rnd(4) << 1) | (rnd(2) << 3) | (choose("motion") << 4) |
-					(choose("extra") << 6) | (choose("fill") << 9) | (rnd(64) << 12);
+					(choose("extra") << 6) | (choose("fill") << 9) | (rnd(32) << 12);
 				id = v * SCENES.length + base;
 			} while (mem.recent.includes(id));
 			last = id % SCENES.length;
